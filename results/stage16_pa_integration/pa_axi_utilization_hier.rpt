@@ -1,0 +1,31 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+---------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2025.2 (win64) Build 6299465 Fri Nov 14 19:35:11 GMT 2025
+| Date         : Tue Dec 15 00:16:14 2026
+| Host         : hp running 64-bit major release  (build 9200)
+| Command      : report_utilization -hierarchical -file system_utilization_hier.rpt
+| Design       : pa_axi
+| Device       : xc7z020clg400-1
+| Speed File   : -1
+| Design State : Routed
+---------------------------------------------------------------------------------------------------------------------------------------------
+
+Utilization Design Information
+
+Table of Contents
+-----------------
+1. Utilization by Hierarchy
+
+1. Utilization by Hierarchy
+---------------------------
+
++------------+-------------+------------+------------+---------+------+-----+--------+--------+------------+
+|  Instance  |    Module   | Total LUTs | Logic LUTs | LUTRAMs | SRLs | FFs | RAMB36 | RAMB18 | DSP Blocks |
++------------+-------------+------------+------------+---------+------+-----+--------+--------+------------+
+| pa_axi     |       (top) |       6858 |       6858 |       0 |    0 | 901 |     11 |      1 |          0 |
+|   (pa_axi) |       (top) |         85 |         85 |       0 |    0 | 122 |      0 |      0 |          0 |
+|   u_pa     | toeplitz_pa |       6774 |       6774 |       0 |    0 | 779 |     11 |      1 |          0 |
++------------+-------------+------------+------------+---------+------+-----+--------+--------+------------+
+* Note: The sum of lower-level cells may be larger than their parent cells total, due to cross-hierarchy LUT combining
+
+

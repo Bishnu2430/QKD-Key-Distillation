@@ -47,6 +47,35 @@ Vivado's per-hierarchy power table makes the split explicit and confirms the sub
 
 The engine reproduces stage 15's 0.054 W to the milliwatt, and the wrapper is the 3 mW difference.
 
+### Confirmed a second way (15 Dec 2026)
+
+The +74 above is a *subtraction* across two separate builds. A hierarchical utilisation report on the routed `pa_axi` design measures the split directly inside one build, with no subtraction at all:
+
+```
++------------+-------------+------------+------------+---------+------+-----+--------+--------+
+|  Instance  |    Module   | Total LUTs | Logic LUTs | LUTRAMs | SRLs | FFs | RAMB36 | RAMB18 |
++------------+-------------+------------+------------+---------+------+-----+--------+--------+
+| pa_axi     |       (top) |       6858 |       6858 |       0 |    0 | 901 |     11 |      1 |
+|   (pa_axi) |       (top) |         85 |         85 |       0 |    0 | 122 |      0 |      0 |
+|   u_pa     | toeplitz_pa |       6774 |       6774 |       0 |    0 | 779 |     11 |      1 |
++------------+-------------+------------+------------+---------+------+-----+--------+--------+
+```
+
+The `(pa_axi)` row is logic living at the wrapper's own level — the AXI4-Lite register file and the stream router, and nothing else: **85 LUTs and 122 registers**.
+
+The two methods differ slightly and the difference is itself informative. Built inside the wrapper the engine comes out at 6,774 LUTs / 779 FFs, against 6,784 / 775 standalone — it lost 10 LUTs and gained 4 registers to cross-hierarchy optimisation. That reconciles the two numbers exactly:
+
+| | LUTs | Registers |
+|---|---|---|
+| Wrapper's own level (measured) | 85 | 122 |
+| Change in the engine | −10 | +4 |
+| **Net cost of adding the wrapper** | **75** | **126** |
+| Subtraction across builds | 74 | 126 |
+
+Registers agree to the register. LUTs agree to within one, which is the cross-hierarchy LUT combining the report's own footnote warns about. **74 LUTs is not an artefact of comparing two runs** — the wrapper really is that small.
+
+Block RAM confirms independently: all 11 RAMB36 and the 1 RAMB18 sit inside `u_pa`, and the wrapper adds zero memory, zero LUTRAM and zero SRL.
+
 **74 LUTs is far below the 200 predicted**, and far below stage 12's precedent of ~450 LUTs for the decoder's wrapper. The primitive counts say where it went, and they are a better witness than the slice total:
 
 | Primitive | Stage 15 | Stage 16 | Δ |
@@ -161,6 +190,7 @@ assign pa_start = start_pulse & reg_pa_mode;
 | File | Contents |
 |---|---|
 | `pa_axi_utilization_placed.rpt` | 6,858 LUTs (12.89%), 901 registers, 11.5 block RAM |
+| `pa_axi_utilization_hier.rpt` | Per-hierarchy split: wrapper level 85 LUTs / 122 FFs, `u_pa` 6,774 / 779 |
 | `pa_axi_timing_summary_routed.rpt` | WNS +0.189 ns, 0 failing of 3,232 endpoints |
 | `pa_axi_power_routed.rpt` | 0.057 W dynamic, `u_pa` 0.054 W of it, vectorless |
 | `pa_axi_route_status.rpt` | 10,228 routable nets, 0 routing errors |

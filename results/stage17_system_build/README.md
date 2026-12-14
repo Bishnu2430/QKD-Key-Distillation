@@ -171,12 +171,18 @@ Not established, and not claimed:
 - **REQ-VER-03 post-implementation timing simulation has never been run** at any stage, and this build does not change that.
 - The throughput figures still come from RTL simulation. Stage 15's 31.07 Mbit/s at N = 2¹⁷ carries over unchanged because the engine and the clock are unchanged, but it has not been measured end-to-end through the DMA.
 
-## One measurement not taken
+## One measurement still not taken
 
-Vivado was not asked for a hierarchical utilisation report on this run, so the split between "what the PA costs in-system" and "what the interconnect grew by" is **inferred** from the stage-16 out-of-context build rather than measured here. The inference is tight — block RAM matches exactly and the register delta is consistent — but it is an inference. One command in the Tcl console against the routed checkpoint would settle it:
+The split between "what the PA costs in-system" and "what the interconnect grew by" is **inferred** from the stage-16 out-of-context build rather than measured here. The inference is tight — block RAM matches exactly (+11 RAMB36, +1 RAMB18) and the register delta is consistent — but it is an inference.
+
+A hierarchical utilisation report was attempted on 15 Dec 2026 and **reported on the wrong design**. The Vivado session still held the stage-16 out-of-context `pa_axi` design in memory, so the report came back headed `Design : pa_axi` and described the 6,858-LUT PA rather than the 35,240-LUT system. It is genuine data and has been kept — see `results/stage16_pa_integration/pa_axi_utilization_hier.rpt`, where it independently confirms stage 16's 74-LUT wrapper figure — but it does not close this gap.
+
+This is the same class of mistake as the stale `sources_1` top that made the first stage-16 build silently rebuild stage 15: **Vivado reports on whatever design is currently in memory, which is not necessarily the one most recently built.** Check the `Design :` line of any report before trusting it.
+
+To take the measurement, the implemented design has to be loaded first — Flow Navigator → IMPLEMENTATION → **Open Implemented Design** — and then, with an absolute output path so the file does not land in Vivado's own working directory:
 
 ```tcl
-report_utilization -hierarchical -file system_utilization_hier.rpt
+report_utilization -hierarchical -file D:/QKD-Key-Distillation/results/stage17_system_build/system_utilization_hier.rpt
 ```
 
 Stage 13 has the equivalent report (`results/stage13_block_design/system_utilization_hier.rpt`), so the two would subtract directly.
