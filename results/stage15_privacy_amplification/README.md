@@ -7,13 +7,14 @@
 | Design | `toeplitz_pa` — output-chunk Toeplitz hashing, `B = 256` |
 | Tool | Vivado ML Standard 2025.2, `xc7z020clg400-1`, out-of-context, 125 MHz |
 | Pre-check | Verilator 5.052, five cases bit-exact against the L2 model |
+| Confirmed | xsim, four of five cases including *N* = 2¹⁷ (14 Dec 2026) |
 | Closes | REQ-FUN-07, REQ-PERF-08 |
 
 ## The result this stage existed for
 
 | | Target | Measured | |
 |---|---|---|---|
-| REQ-PERF-08 PA throughput at *N* = 2¹⁷ | ≥ 25 Mbit/s | **31.1 Mbit/s** | ✅ |
+| REQ-PERF-08 PA throughput at *N* = 2¹⁷ | ≥ 25 Mbit/s | **31.07 Mbit/s** (xsim) | ✅ |
 | REQ-IMP-02 timing at 125 MHz | WNS ≥ 0 | **+0.156 ns**, 0 failing of 2,047 | ✅ |
 | REQ-FUN-07 runtime *N* and ℓ | configurable | *N* from `TLAST`, ℓ from `n_chunks` | ✅ |
 | Slice LUTs | — | **6,784 (12.75%)** | |
@@ -104,18 +105,30 @@ These are sums of two separate out-of-context builds, not a measurement of an in
 | Case | *N* | ℓ | chunks | Verilator | xsim |
 |---|---|---|---|---|---|
 | `n1024_l256` | 1,024 | 256 | 1 | ✅ PASSED | — |
-| `n1024_l512` | 1,024 | 512 | 2 | ✅ PASSED | **✅ PASSED** |
-| `n8192_l4096` | 8,192 | 4,096 | 16 | ✅ PASSED | — |
-| `n65536_l32768` | 65,536 | 32,768 | 128 | ✅ PASSED | — |
-| `n131072_l65536` | 131,072 | 65,536 | 256 | ✅ PASSED | — |
+| `n1024_l512` | 1,024 | 512 | 2 | ✅ PASSED | ✅ PASSED |
+| `n8192_l4096` | 8,192 | 4,096 | 16 | ✅ PASSED | ✅ PASSED |
+| `n65536_l32768` | 65,536 | 32,768 | 128 | ✅ PASSED | ✅ PASSED |
+| `n131072_l65536` | 131,072 | 65,536 | 256 | ✅ PASSED | **✅ PASSED** |
 
 All five are bit-exact against `model.hashing.privacy_amplify`, which computes the whole ℓ-bit output in one numpy expression while the RTL computes it in ℓ/B sliding-window passes — so agreement is a genuine cross-check and not a restatement of the same loop.
 
 **Six mutations were injected into the design and five were caught** (wrong per-chunk seed step, wrong emit word order, window shifting two words, accumulator not cleared between chunks, prime one cycle short). The sixth — making the seed read enable a constant `1'b1` — passes every vector, and correctly so: unlike stage 14, the pass phase reads the block out of block RAM and cannot stall, so that gating is defensive rather than load-bearing. The RTL comment says so rather than claiming a correctness argument it does not have.
 
-### The open item
+### The headline number in a 4-state simulator (14 Dec 2026)
 
-**Only the 2-chunk case has been run in xsim.** The 31.1 Mbit/s figure is a Verilator cycle count. xsim and Verilator agree on the answer and differ by one cycle in 55 on the case both ran, because the testbench's driver and sink share one xorshift state and the two simulators interleave their processes differently. On the 256-chunk case that difference would be a handful of cycles in 527,281, so the number is sound — but `n131072_l65536` is the only case that exercises all 256 chunks of seed-offset stepping, and it has not yet been through a 4-state simulator. Giving the two processes separate RNG states would also make the cycle count reproducible across tools.
+The 31.1 Mbit/s figure was originally a Verilator cycle count, and Verilator is 2-state — it does not propagate X, so an uninitialised read looks like a zero rather than a failure. Four of the five cases have since been through xsim as well, including the one the requirement is measured on:
+
+| Case | chunks | Verilator hashing | xsim hashing | Δ | Mbit/s (xsim) |
+|---|---|---|---|---|---|
+| `n8192_l4096` | 16 | 2,239 | 2,234 | −5 | 458.37 |
+| `n65536_l32768` | 128 | 132,604 | 132,539 | −65 | 61.81 |
+| **`n131072_l65536`** | **256** | **527,281** | **527,284** | **+3** | **31.07** |
+
+**The 256-chunk case agrees to 3 cycles in 527,284 — 6 parts per million — and the two tools report the same 542,646 total cycles exactly.** Only the split between ingest and hashing moves, because the testbench's driver and sink share one xorshift state and the two simulators interleave their processes differently, so the random input gaps fall in slightly different places. The residual Δ is a property of the testbench, not of the design: giving the two processes separate RNG states would make the count identical across tools.
+
+REQ-PERF-08 is therefore closed on a 4-state measurement, not an inference, and all 256 chunks of seed-offset stepping have now been exercised in a simulator that would have shown an X.
+
+`n1024_l256` — the degenerate 1-chunk case — remains Verilator-only. It is the smallest of the five and exercises no seed stepping at all, so the four larger cases cover everything it would.
 
 ## Files
 
@@ -126,6 +139,7 @@ All five are bit-exact against `model.hashing.privacy_amplify`, which computes t
 | `toeplitz_pa_power_routed.rpt` | 0.054 W dynamic, vectorless, Medium confidence |
 | `toeplitz_pa_route_status.rpt` | 10,035 nets, fully routed |
 | `pa_simulate.log` | xsim, `n1024_l512`, `STAGE 15 PASSED` |
+| `pa_xsim_cases.log` | xsim, the three larger cases, raw console transcript |
 
 ## Reproduce
 
