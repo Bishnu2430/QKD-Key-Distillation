@@ -112,7 +112,7 @@ Each writes into `results/` with a header recording the commit, parameters and s
 | `05-algorithm-spec.md` | **Bit-exact behaviour** of every stage | §3.6 decoder pseudocode and §2.1 fixed-point parameters. This is the contract between model and RTL |
 | `06-ldpc-code-design.md` | The code design (contribution C1) | The design rule, the threshold curve, and the three mother codes |
 | `07-hw-architecture.md` | PS/PL split, dataflow, budgets | The partition rationale: per-bit work in fabric, per-block decisions in software |
-| `08-interfaces-regmap.md` | AXI4-Stream frame formats, AXI4-Lite registers | Proposed register map; freeze at M4 |
+| `08-interfaces-regmap.md` | AXI4-Stream frame formats, AXI4-Lite registers, base addresses, interrupt map | Base addresses and interrupts measured from the stage-16 block design; PA's registers implemented; decoder register *fields* still proposed, freeze at M4 |
 
 ### Plans
 
