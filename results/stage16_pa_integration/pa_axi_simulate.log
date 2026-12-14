@@ -1,0 +1,11 @@
+Time resolution is 1 ps
+vectors: D:/QKD-Key-Distillation/tv/pa/n1024_l512/
+test 1  ID = 51504131 (expected 51504131)
+test 1  AXI4-Lite ok
+test 2  bypass forward ok (8 words, TLAST on the last)
+test 3  bypass reverse ok (8 words)
+test 4  PA mode ok (8 words out, CYCLES = 177)
+test 5  bypass after PA ok (8 words)
+test 6  stray start rejected, PA still correct
+STAGE 16 PASSED
+$finish called at time : 4352 ns : File "D:/QKD-Key-Distillation/tb/tb_pa_axi.sv" Line 336

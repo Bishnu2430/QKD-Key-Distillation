@@ -1,0 +1,90 @@
+  localparam string       DIR    = "D:/QKD-Key-Distillation/tv/pa/n131072_l65536/";
+  localparam int unsigned N_BITS = 131072;
+  localparam int unsigned L_BITS = 65536;
+
+
+source tb_toeplitz_pa.tcl
+# set curr_wave [current_wave_config]
+# if { [string length $curr_wave] == 0 } {
+#   if { [llength [get_objects]] > 0} {
+#     add_wave /
+#     set_property needs_save false [current_wave_config]
+#   } else {
+#      send_msg_id Add_Wave-1 WARNING "No top level signals found. Simulator will start without a wave window. If you want to open a wave window go to 'File->New Waveform Configuration' or type 'create_wave_config' in the TCL console."
+#   }
+# }
+WARNING: [Wavedata 42-489] Can't add object "/tb_toeplitz_pa/seed_words" to the wave window because it has 196608 bits, which exceeds the display limit of 65536 bits.  To change the display limit, use the command "set_property display_limit <new limit> [current_wave_config]".
+WARNING: [Wavedata 42-489] Can't add object "/tb_toeplitz_pa/blk_words" to the wave window because it has 131072 bits, which exceeds the display limit of 65536 bits.  To change the display limit, use the command "set_property display_limit <new limit> [current_wave_config]".
+# run 1000ns
+vectors: D:/QKD-Key-Distillation/tv/pa/n131072_l65536/
+N=131072 L=65536 -> 2048 block words, 3072 seed words, 256 chunks
+INFO: [USF-XSim-96] XSim completed. Design snapshot 'tb_toeplitz_pa_behav' loaded.
+INFO: [USF-XSim-97] XSim simulation ran for 1000ns
+launch_simulation: Time (s): cpu = 00:00:13 ; elapsed = 00:00:19 . Memory (MB): peak = 1969.715 ; gain = 190.453
+run all
+cycles: 542646 total, 527284 hashing (predicted ~526848 = 256 chunks x (2048 + 10))
+throughput at 125 MHz: 31.07 Mbit/s hashing, 30.19 Mbit/s including ingest
+STAGE 15 PASSED
+$finish called at time : 4341236 ns : File "D:/QKD-Key-Distillation/tb/tb_toeplitz_pa.sv" Line 207
+run: Time (s): cpu = 00:00:07 ; elapsed = 00:00:09 . Memory (MB): peak = 1969.715 ; gain = 0.000
+
+------------------------------------------------------------------
+
+
+  localparam string       DIR    = "D:/QKD-Key-Distillation/tv/pa/n8192_l4096/";
+  localparam int unsigned N_BITS = 8192;
+  localparam int unsigned L_BITS = 4096;
+
+
+
+source tb_toeplitz_pa.tcl
+# set curr_wave [current_wave_config]
+# if { [string length $curr_wave] == 0 } {
+#   if { [llength [get_objects]] > 0} {
+#     add_wave /
+#     set_property needs_save false [current_wave_config]
+#   } else {
+#      send_msg_id Add_Wave-1 WARNING "No top level signals found. Simulator will start without a wave window. If you want to open a wave window go to 'File->New Waveform Configuration' or type 'create_wave_config' in the TCL console."
+#   }
+# }
+# run 1000ns
+vectors: D:/QKD-Key-Distillation/tv/pa/n8192_l4096/
+N=8192 L=4096 -> 128 block words, 192 seed words, 16 chunks
+INFO: [USF-XSim-96] XSim completed. Design snapshot 'tb_toeplitz_pa_behav' loaded.
+INFO: [USF-XSim-97] XSim simulation ran for 1000ns
+launch_simulation: Time (s): cpu = 00:00:10 ; elapsed = 00:00:14 . Memory (MB): peak = 2000.359 ; gain = 30.645
+run all
+cycles: 3201 total, 2234 hashing (predicted ~2208 = 16 chunks x (128 + 10))
+throughput at 125 MHz: 458.37 Mbit/s hashing, 319.90 Mbit/s including ingest
+STAGE 15 PASSED
+$finish called at time : 25676 ns : File "D:/QKD-Key-Distillation/tb/tb_toeplitz_pa.sv" Line 207
+
+------------------------------------------------------------------
+
+  localparam string       DIR    = "D:/QKD-Key-Distillation/tv/pa/n65536_l32768/";
+  localparam int unsigned N_BITS = 65536;
+  localparam int unsigned L_BITS = 32768;
+
+
+source tb_toeplitz_pa.tcl
+# set curr_wave [current_wave_config]
+# if { [string length $curr_wave] == 0 } {
+#   if { [llength [get_objects]] > 0} {
+#     add_wave /
+#     set_property needs_save false [current_wave_config]
+#   } else {
+#      send_msg_id Add_Wave-1 WARNING "No top level signals found. Simulator will start without a wave window. If you want to open a wave window go to 'File->New Waveform Configuration' or type 'create_wave_config' in the TCL console."
+#   }
+# }
+WARNING: [Wavedata 42-489] Can't add object "/tb_toeplitz_pa/seed_words" to the wave window because it has 98304 bits, which exceeds the display limit of 65536 bits.  To change the display limit, use the command "set_property display_limit <new limit> [current_wave_config]".
+# run 1000ns
+vectors: D:/QKD-Key-Distillation/tv/pa/n65536_l32768/
+N=65536 L=32768 -> 1024 block words, 1536 seed words, 128 chunks
+INFO: [USF-XSim-96] XSim completed. Design snapshot 'tb_toeplitz_pa_behav' loaded.
+INFO: [USF-XSim-97] XSim simulation ran for 1000ns
+launch_simulation: Time (s): cpu = 00:00:07 ; elapsed = 00:00:10 . Memory (MB): peak = 2701.836 ; gain = 701.477
+run all
+cycles: 140202 total, 132539 hashing (predicted ~132352 = 128 chunks x (1024 + 10))
+throughput at 125 MHz: 61.81 Mbit/s hashing, 58.43 Mbit/s including ingest
+STAGE 15 PASSED
+$finish called at time : 1121684 ns : File "D:/QKD-Key-Distillation/tb/tb_toeplitz_pa.sv" Line 207
