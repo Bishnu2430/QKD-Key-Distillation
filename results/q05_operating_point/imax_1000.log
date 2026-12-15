@@ -1,0 +1,25 @@
+candidate mask m0s125, 1000 frames per point, seed 11
+cycle model 617 + 11227 * iters (r700 chunked, measured)
+
+  landed imax16
+  landed imax10
+  landed imax20
+  landed imax32
+  landed imax24
+  landed imax12
+
+ I_max      FER  iters  goodput   latency  REQ-PERF-05
+------------------------------------------------------
+    32    0.00%   8.56     64.0     2.88ms       MISSED
+    24    0.00%   8.56     64.0     2.16ms       MISSED
+    20    0.00%   8.56     64.0     1.80ms          met
+    16    0.00%   8.56     64.0     1.44ms          met
+    12    0.00%   8.56     64.0     1.08ms          met
+    10    0.70%   8.53     63.7     0.90ms          met
+
+  I_max=32  1000/1000 decoded, 0 failed
+  I_max=24  1000/1000 decoded, 0 failed
+  I_max=20  1000/1000 decoded, 0 failed
+  I_max=16  1000/1000 decoded, 0 failed
+  I_max=12  1000/1000 decoded, 0 failed
+  I_max=10  993/1000 decoded, 7 failed

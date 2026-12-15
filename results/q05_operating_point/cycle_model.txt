@@ -1,0 +1,21 @@
+build/q05mask/res_r700_q05_m0s125.log
+  frames parsed      1000
+  decoded            1000/1000   FER 0.00%
+  ok agrees          1000/1000
+  iters agrees       1000/1000
+
+  cycles = 617.0 + 11227.0 * iters
+  worst residual     0.0 cycles  (exact)
+  iteration range    7..11
+  stage 11 recorded  11,227 (r700 chunked) / 10,149 (r700 flat)
+
+  mean iters (ok)    8.55
+  mean cycles/frame  96597  = 0.773 ms
+
+  goodput, measured  64.1 Mbit/s   (49536000 bits / 96596623 cycles)
+  worst-case latency 2.88 ms at I_max=32   (REQ-PERF-05 bound 2 ms)
+
+  secret fraction needs f; see the model sweep for f = 1.394
+  f=1.394: secret fraction 0.3144 -> 20.2 Mbit/s secret
+
+  E3's model (flat, 10,149) would say 70.4 Mbit/s  -> overstates by 9.8%
