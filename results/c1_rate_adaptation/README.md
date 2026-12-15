@@ -6,7 +6,7 @@
 | Model level | L1 float, layered normalized min-sum, α = 0.75, max 60 iterations |
 | Mother code | Baseline random QC-LDPC, base 84 × 256, Z = 32 → **n = 8,192**, R₀ = 0.672, column weight 3 |
 | Frames per candidate | 25 (smoke scale — see "What this is not") |
-| Selection rule | Lowest-leakage mask whose FER ≤ 0.10, i.e. what the PS picks at run time (spec §6) |
+| Selection rule | Lowest-leakage mask whose FER ≤ 0.10 — **spec §6 as it stood (v0.1); superseded 15 Dec 2026.** The 0.10 ceiling is a decade looser than REQ-PERF-03 and 25 frames cannot resolve either. [Spec v0.2 §6.1](../../docs/05-algorithm-spec.md#61-qualifying-a-mask) now requires a 95% upper confidence bound ≤ 10⁻² at *n* ≥ 1,000; nothing selected here is qualified under it. See [results/q05_operating_point](../q05_operating_point/README.md) |
 | Data | [candidates.csv](candidates.csv), [meta.json](meta.json), [c1.png](c1.png), [puncture_probe.txt](puncture_probe.txt) |
 | Undetected errors | **0** across every run |
 

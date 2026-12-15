@@ -6,9 +6,24 @@ measures FER. The selected operating point is the **lowest-leakage mask whose
 FER meets the target**, which is exactly the choice the PS makes at run time
 (spec section 6).
 
-    uv run python scripts/sweep_c1.py --frames 25
+    uv run python scripts/sweep_c1.py
 
 Outputs: a CSV of every candidate, a JSON header, a selection table and a plot.
+
+Defaults changed on 15 Dec 2026 to conform to spec v0.2 section 6.1. They were
+``--frames 25 --fer-target 0.10``: a 25-frame sample expects 0.25 failures at a
+1% frame error rate, so it reads zero far more often than not, and a 0.10
+ceiling is a decade looser than REQ-PERF-03's. Between them they let the Q = 5%
+reference mask be selected with a 9.4% frame error rate; see
+results/q05_operating_point/README.md.
+
+**The committed results under results/c1_rate_adaptation were produced with the
+old defaults** and reproduce only with them stated explicitly:
+
+    uv run python scripts/sweep_c1.py --frames 25 --fer-target 0.10
+
+Anything selected at that sample size is a screening result, not a qualified
+mask under section 6.1, and must not be promoted to the mask table.
 """
 
 from __future__ import annotations
@@ -42,15 +57,17 @@ def main() -> None:
     ap.add_argument("--mb", type=int, default=84)
     ap.add_argument("--z", type=int, default=32)
     ap.add_argument("--col-weight", type=int, default=3)
-    ap.add_argument("--frames", type=int, default=25)
+    ap.add_argument("--frames", type=int, default=1000,
+                    help="spec v0.2 section 6.1 requires >= 1000 to qualify a mask")
     ap.add_argument("--max-iters", type=int, default=60)
     ap.add_argument("--alpha", type=float, default=0.75)
     ap.add_argument("--qber", type=float, nargs="+",
                     default=[0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08])
     ap.add_argument("--f-ladder", type=float, nargs="+",
                     default=[1.05, 1.10, 1.20, 1.35, 1.55, 1.80])
-    ap.add_argument("--fer-target", type=float, default=0.10,
-                    help="maximum acceptable FER at this sample size")
+    ap.add_argument("--fer-target", type=float, default=0.01,
+                    help="REQ-PERF-03's ceiling; spec v0.2 section 6.1 judges it "
+                         "on the 95%% upper confidence bound, not the point estimate")
     ap.add_argument("--seed", type=int, default=2026)
     ap.add_argument("--workers", type=int, default=None)
     ap.add_argument("--out", type=Path, default=Path("results/c1_rate_adaptation"))

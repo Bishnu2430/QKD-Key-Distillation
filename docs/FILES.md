@@ -217,7 +217,15 @@ Each directory holds raw data, a machine-readable header and a `README.md` that 
 | `stage11_chunked_records/` | **The decoder finished**: r850 closes at +0.036 ns with block RAM down 69% → 27% and power 1.061 → 0.713 W. All three codes meet every requirement |
 | `stage10_other_codes/` | The same RTL on r850 (degree 27): functionally exact with four lines changed, 71% BRAM, and timing short by 40 ps on the layer-pointer ROM path |
 | `power_saif/` | **Power, measured**: 0.952 W dynamic at High confidence, 9.13 nJ/bit at Q=3%. Block RAM power turned out *lower* than estimated, clock power two thirds higher |
-| `e3_throughput_tradeoff/` | E3: REQ-PERF-04 is met at a mask without puncturing (71.6 Mbit/s at Q=5%), and the secret-key optimum sits 1–2 mask steps below the efficiency optimum |
+| `e3_throughput_tradeoff/` | E3: REQ-PERF-04 is met at a mask without puncturing, and the secret-key optimum sits 1–2 mask steps below the efficiency optimum. **Its throughput column is computed with the flat decoder's 10,149 cycles an iteration; the implemented decoder is the chunked one at 11,227, so every figure there is ~10% optimistic — see `q05_operating_point/`** |
+| `q05_operating_point/` | **The Q=5% point, fixed**: dropping the 16 punctured columns takes FER 10.7% → 0.00% at 1,000 frames and goodput 23.2 → 63.7 Mbit/s, closing REQ-PERF-03, 04 and 05 with no RTL change — a mask image and `IMAX` = 16. Also catches a 40-frame row lying a second time, and REQ-PERF-05 never having been met on the chunked decoder |
+| `ver01_bit_exactness/` | **REQ-VER-01 closed**: 11,000 frames over eleven (QBER, rate) points, **zero mismatches in 33,000 comparisons**. Also the campaign that exposed the Q=5% reference mask's 9.4% frame error rate, invisible at four frames |
+| `stage12_axi_wrapper/` | **The decoder becomes an AXI peripheral**: `ldpc_axi` adds AXI4-Lite control and AXI4-Stream data for −4,549 LUTs (24,937, 46.9%) — the wrapper *removed* logic by letting the testbench's loaders go — at WNS +0.013 ns |
+| `stage13_block_design/` | **The whole system closes at 125 MHz**: PS7 + AXI DMA + decoder, 28,241 LUTs (53.1%), 53.5 BRAM tiles, WNS +0.072 ns, 0 routing errors |
+| `stage14_error_verification/` | **A 64-bit Toeplitz tag for 1,629 LUTs** (3.06%), WNS +1.518 ns, 0.018 W — 6.4% of the decoder's logic and 2.2% of its power |
+| `stage15_privacy_amplification/` | **Privacy amplification, 31.07 Mbit/s at *N* = 2¹⁷** against REQ-PERF-08's 25, for 6,784 LUTs (12.75%) and 11.5 BRAM tiles. *N* from `TLAST`, ℓ from a register |
+| `stage16_pa_integration/` | **PA as an AXI peripheral: the wrapper costs 74 LUTs.** 6,858 total, WNS +0.189 ns. Confirmed three ways — subtraction across builds, and per-hierarchy both out-of-context and in-system |
+| `stage17_system_build/` | **Both engines on one device, bitstream written**: 35,240 LUTs (66.24%), 77.38% slices, WNS +0.079 ns — 7 ps *better* than stage 13, because the design is clock-distribution-limited, not logic-limited. The router gave up on timing optimisation and still made it |
 | `e5_key_rate/` | Key rate against distance; efficiency decides maximum range |
 | `m3_code_design/`, `_v2/`, `_v3/` | The three code-design passes; `_v3/README.md` tells the whole story |
 | `m3_margin_1.05/`, `_1.10/` | Efficiency against iterations trade-off |

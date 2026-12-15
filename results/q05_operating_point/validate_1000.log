@@ -1,0 +1,22 @@
+n_b = 512, z = 128, rate0 = 0.6992
+1000 frames per point, seed 11, max_iters 32
+
+  landed m0s160  (candidate +1 step)
+  landed m0s128  (E3 grid point)
+  landed m0s125  (E3 CANDIDATE)
+  landed m0s96   (candidate -1 step)
+  landed m16s125 (incumbent)
+
+point                            rate      f      FER  iters   n_key   Mbit/s
+-----------------------------------------------------------------------------
+m0s96   (candidate -1 step)     0.630  1.297    1.00%   14.6   53248     44.7
+m0s125  (E3 CANDIDATE)          0.602  1.394    0.00%    8.6   49536     70.3
+m0s128  (E3 grid point)         0.599  1.405    0.00%    8.2   49152     73.0
+m0s160  (candidate +1 step)     0.562  1.533    0.00%    6.1   45056     89.0
+m16s125 (incumbent)             0.628  1.303   10.70%   18.9   47488     30.7
+
+m0s96   (candidate -1 step)    990/1000 decoded, 10 failed
+m0s125  (E3 CANDIDATE)         1000/1000 decoded, 0 failed
+m0s128  (E3 grid point)        1000/1000 decoded, 0 failed
+m0s160  (candidate +1 step)    1000/1000 decoded, 0 failed
+m16s125 (incumbent)            893/1000 decoded, 107 failed
