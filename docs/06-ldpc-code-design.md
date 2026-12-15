@@ -68,21 +68,50 @@ Built with PEG plus 4-cycle-free lifting (`model/peg.py`), n = 65,536, Z = 128, 
 
 ## 6. Mask table and measured performance
 
-Margin 1.25 (threshold must exceed QBER by that factor):
+Margin 1.25 (threshold must exceed QBER by that factor). Every row is
+**qualified under [spec v0.2 §6.1](05-algorithm-spec.md#61-qualifying-a-mask)**:
+measured at *n* = 1,000 frames and judged on the 95% upper confidence bound
+rather than the point estimate.
 
-| QBER | code R₀ | mask rate | punctured | shortened | leak | rank OK | f | **FER** | iterations |
-|---|---|---|---|---|---|---|---|---|---|
-| 1% | 0.850 | 0.850 | 0 | 0 | 9,920 | ✓ | 1.874 | 0.00 | 5.0 |
-| 2% | 0.850 | 0.775 | 0 | 21,760 | 9,920 | ✓ | 1.602 | 0.00 | 6.4 |
-| 3% | 0.700 | 0.701 | 128 | 0 | 19,648 | ✓ | 1.545 | 0.00 | 6.5 |
-| 4% | 0.700 | 0.625 | 0 | 12,928 | 19,776 | ✓ | 1.551 | 0.00 | 5.9 |
-| 5% | 0.700 | 0.575 | 0 | 19,200 | 19,776 | ✓ | 1.490 | 0.00 | 6.6 |
-| 6% | 0.700 | 0.525 | 0 | 24,064 | 19,776 | ✓ | 1.456 | 0.00 | 6.6 |
-| 8% | 0.400 | 0.400 | 0 | 0 | 39,360 | ✓ | 1.493 | 0.00 | 5.9 |
+| QBER | code R₀ | mask rate | punctured | shortened | leak | rank OK | f | *n* | *k* | **FER** | **UB95** | **Qualified** | iterations |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1% | 0.850 | 0.850 | 0 | 0 | 9,920 | ✓ | 1.874 | 1,000 | 0 | **0.00%** | **0.30%** | ✅ | 5.1 |
+| 2% | 0.850 | 0.775 | 0 | 21,760 | 9,920 | ✓ | 1.602 | 1,000 | 0 | **0.00%** | **0.30%** | ✅ | 6.3 |
+| 3% | 0.700 | 0.701 | 128 | 0 | 19,648 | ✓ | 1.545 | 1,000 | 0 | **0.00%** | **0.30%** | ✅ | 6.3 |
+| 4% | 0.700 | 0.625 | 0 | 12,928 | 19,776 | ✓ | 1.551 | 1,000 | 0 | **0.00%** | **0.30%** | ✅ | 6.0 |
+| 5% | 0.700 | 0.575 | 0 | 19,200 | 19,776 | ✓ | 1.490 | 1,000 | 0 | **0.00%** | **0.30%** | ✅ | 6.6 |
+| 6% | 0.700 | 0.525 | 0 | 24,064 | 19,776 | ✓ | 1.456 | 1,000 | 0 | **0.00%** | **0.30%** | ✅ | 6.6 |
+| 8% | 0.400 | 0.400 | 0 | 0 | 39,360 | ✓ | 1.493 | 1,000 | 0 | **0.00%** | **0.30%** | ✅ | 5.9 |
 
-Zero undetected errors. Every punctured column set passed the **GF(2) rank check** (`model/rank.py`), so the `leak = m − p` accounting of [05 §3.5](05-algorithm-spec.md#35-leakage-accounting) is licensed rather than assumed.
+**7,000 frames, zero failures, zero undetected errors.** All seven rows qualify.
+With *k* = 0 at *n* = 1,000 the bound is 3/*n* = 0.30%, a factor 3.3 inside
+REQ-PERF-03's 10⁻² ceiling, so every row may be promoted to a PS mask table.
 
-> **This table is not yet qualified under [spec v0.2 §6.1](05-algorithm-spec.md#61-qualifying-a-mask) (15 Dec 2026).** Qualification requires each row to carry the frame count *n* and failure count *k* its FER was measured over, and to be judged on the 95% upper confidence bound at *n* ≥ 1,000. The `FER` column above records point estimates at small sample sizes and no *n* at all, so **no row here may be promoted to a PS mask table as it stands**. The cost of not doing this is measured: two masks screened as FER 0 at 25 and 40 frames turned out to be 9.4% and 1.00% at 1,000 — see [results/q05_operating_point](../results/q05_operating_point/README.md). Re-measuring these seven rows at 1,000 frames is open work.
+Read `FER` together with *n* and `UB95`: a `0.00%` is only as strong as the
+sample behind it, which is the entire point of §6.1. Mean iterations top out at
+6.6, and the worst single frame anywhere in the 7,000 took **8** iterations
+against `max_iters` = 100, so each row carries wide iteration headroom too.
+
+Every punctured column set passed the **GF(2) rank check** (`model/rank.py`), so
+the `leak = m − p` accounting of
+[05 §3.5](05-algorithm-spec.md#35-leakage-accounting) is licensed rather than
+assumed.
+
+> **What changed, and what did not (15 Dec 2026).** The `FER` column previously
+> read `0.00` for all seven rows with **no *n* recorded at all**; those figures
+> came from 40-frame runs (`results/m3_code_design_v3/design.json`,
+> `validation[]`). At *n* = 40 the confidence bound is 3/40 = **7.50%** whatever
+> the outcome, so not one row could have been qualified — the sample size alone
+> put every row a decade above the requirement. Re-measuring at 1,000 frames
+> **confirmed all seven**: these masks were sound, but the column was never
+> evidence. The re-measurement rebuilt each mask and checked it field by field
+> against `design.json` before measuring, and reused the original seeds, so the
+> first 40 frames of each run reproduce the published result exactly. That this
+> table survived is not a general reprieve for small samples — these masks carry
+> margin 1.25 and *f* = 1.46–1.87, whereas the mask that failed at Q = 5% ran at
+> *f* = 1.30 with 16 punctured columns. See
+> [results/mask_table_qualification](../results/mask_table_qualification/README.md)
+> and [results/q05_operating_point](../results/q05_operating_point/README.md).
 
 Tightening the margin trades efficiency against iterations, and therefore against decoder throughput:
 
@@ -111,6 +140,7 @@ Masks and margins cannot close this. The levers, in order of expected value:
 
 ```bash
 uv run python scripts/design_codes3.py --margin 1.25     # the current design
+uv run python results/mask_table_qualification/remeasure.py 1000   # qualify section 6
 uv run python scripts/export_code_mem.py --code codes/v3_mother_1_r700.npz --out rtl/gen
 ```
 

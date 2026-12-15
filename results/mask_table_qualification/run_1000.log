@@ -1,0 +1,38 @@
+loaded v3_mother_0_r850.npz: R0=0.849609
+loaded v3_mother_1_r700.npz: R0=0.699219
+loaded v3_mother_2_r400.npz: R0=0.400391
+
+rebuilding masks and checking them against design.json
+  QBER  1.0%  r0=0.850  rate=0.849609  p=    0  s=     0  leak=  9920  n_key= 65536  OK
+  QBER  2.0%  r0=0.850  rate=0.774854  p=    0  s= 21760  leak=  9920  n_key= 43776  OK
+  QBER  3.0%  r0=0.700  rate=0.700587  p=  128  s=     0  leak= 19648  n_key= 65408  OK
+  QBER  4.0%  r0=0.700  rate=0.625304  p=    0  s= 12928  leak= 19776  n_key= 52608  OK
+  QBER  5.0%  r0=0.700  rate=0.574586  p=    0  s= 19200  leak= 19776  n_key= 46336  OK
+  QBER  6.0%  r0=0.700  rate=0.524691  p=    0  s= 24064  leak= 19776  n_key= 41472  OK
+  QBER  8.0%  r0=0.400  rate=0.400391  p=    0  s=     0  leak= 39360  n_key= 65536  OK
+all seven masks reproduce design.json exactly
+
+measuring 1000 frames per point, max_iters=100, backend=fixed
+  [1/7] QBER  2.0%  FER   0.00%  k=   0  iters  6.34  undetected=0  (109s)
+  [2/7] QBER  4.0%  FER   0.00%  k=   0  iters  5.96  undetected=0  (110s)
+  [3/7] QBER  5.0%  FER   0.00%  k=   0  iters  6.60  undetected=0  (115s)
+  [4/7] QBER  6.0%  FER   0.00%  k=   0  iters  6.63  undetected=0  (117s)
+  [5/7] QBER  1.0%  FER   0.00%  k=   0  iters  5.09  undetected=0  (948s)
+  [6/7] QBER  3.0%  FER   0.00%  k=   0  iters  6.30  undetected=0  (966s)
+  [7/7] QBER  8.0%  FER   0.00%  k=   0  iters  5.93  undetected=0  (970s)
+
+done in 970s
+
+  QBER     rate       f     k      n      FER     UB95   qual   iters   max  undet
+  1.0%   0.8496   1.874     0   1000    0.00%    0.30%   True    5.09     7      0
+  2.0%   0.7749   1.602     0   1000    0.00%    0.30%   True    6.34     8      0
+  3.0%   0.7006   1.545     0   1000    0.00%    0.30%   True    6.30     8      0
+  4.0%   0.6253   1.551     0   1000    0.00%    0.30%   True    5.96     7      0
+  5.0%   0.5746   1.490     0   1000    0.00%    0.30%   True    6.60     8      0
+  6.0%   0.5247   1.456     0   1000    0.00%    0.30%   True    6.63     8      0
+  8.0%   0.4004   1.493     0   1000    0.00%    0.30%   True    5.93     7      0
+
+qualified under spec v0.2 section 6.1: 7 of 7
+undetected errors, all points: 0
+
+wrote remeasure_1000.csv and .json
