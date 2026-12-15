@@ -50,7 +50,7 @@ The block RAM delta is exactly the PA's 11.5 tiles (+11 RAMB36, +1 RAMB18). Zero
 
 Sum of parts was 28,241 (stage 13 system) + 6,858 (stage 16 PA out-of-context) = **35,099**. Measured **35,240**, an error of **+141 LUTs, +0.40%**.
 
-That is the sixth resource prediction on this project and by a wide margin the most accurate. The +141 is not slop in the estimate — it is real logic that neither input build contained: `axi_smc` grew from two master ports to three for the PA's AXI4-Lite slave, and `xlconcat_0` grew from three interrupt inputs to four. Registers tell the same story: +1,023 measured against the PA's own 901, leaving +122 for the extra interconnect port.
+That is the sixth resource prediction on this project and by a wide margin the most accurate. The +141 is not slop in the estimate — it is real logic that neither input build contained. The hierarchical report below shows exactly where all 141 of it went, and it is not quite where this README first guessed.
 
 ## The question stage 16 left open, and the answer
 
@@ -160,9 +160,9 @@ Every one of the twelve sits inside Xilinx IP — the AXI4-to-AXI3 protocol conv
 Established:
 
 - Both engines fit on one `xc7z020` together with the DMA and the processing system, with timing closed and a bitstream written.
-- Privacy amplification costs the system 6,999 LUTs, 1,023 registers, 11.5 BRAM tiles and 42 mW, and zero timing margin.
+- Privacy amplification costs the system 6,999 LUTs, 1,023 registers, 11.5 BRAM tiles and 42 mW, and zero timing margin. Measured per hierarchy, the PA block itself is 6,901 of those LUTs; the remaining 98 is `axi_smc` growing a master port and the other blocks shifting under placement pressure.
 - The design is clock-distribution-limited, not logic-limited, at 125 MHz.
-- Resource prediction from out-of-context builds plus a system baseline is accurate to 0.40% on this flow.
+- Resource prediction from out-of-context builds plus a system baseline is accurate to 0.40% on this flow, with the residual coming from identical RTL changing size in a fuller device rather than from the estimate.
 
 Not established, and not claimed:
 
@@ -171,27 +171,70 @@ Not established, and not claimed:
 - **REQ-VER-03 post-implementation timing simulation has never been run** at any stage, and this build does not change that.
 - The throughput figures still come from RTL simulation. Stage 15's 31.07 Mbit/s at N = 2¹⁷ carries over unchanged because the engine and the clock are unchanged, but it has not been measured end-to-end through the DMA.
 
-## One measurement still not taken
+## Where the LUTs actually are (measured, 15 Dec 2026)
 
-The split between "what the PA costs in-system" and "what the interconnect grew by" is **inferred** from the stage-16 out-of-context build rather than measured here. The inference is tight — block RAM matches exactly (+11 RAMB36, +1 RAMB18) and the register delta is consistent — but it is an inference.
+`report_utilization -hierarchical` on the routed system, subtracted against the matching stage-13 report:
 
-A hierarchical utilisation report was attempted on 15 Dec 2026 and **reported on the wrong design**. The Vivado session still held the stage-16 out-of-context `pa_axi` design in memory, so the report came back headed `Design : pa_axi` and described the 6,858-LUT PA rather than the 35,240-LUT system. It is genuine data and has been kept — see `results/stage16_pa_integration/pa_axi_utilization_hier.rpt`, where it independently confirms stage 16's 74-LUT wrapper figure — but it does not close this gap.
+| Instance | Stage 13 | Stage 17 | Δ LUTs | Stage 13 FF | Stage 17 FF | Δ FF |
+|---|---|---|---|---|---|---|
+| `ldpc_axi_wrap_0` | 25,489 | 25,513 | **+24** | 15,217 | 15,284 | **+67** |
+| `pa_axi_wrap_0` | — | **6,901** | **+6,901** | — | **901** | **+901** |
+| `axi_dma_0` | 1,567 | 1,563 | −4 | 2,336 | 2,336 | 0 |
+| `axi_smc` | 603 | **685** | **+82** | 723 | **778** | **+55** |
+| `axi_mem_intercon` | 567 | 568 | +1 | 687 | 687 | 0 |
+| Unattributed at top level | 15 | 10 | −5 | 33 | 33 | 0 |
+| **`qkd_system_wrapper`** | **28,241** | **35,240** | **+6,999** | **18,996** | **20,019** | **+1,023** |
 
-This is the same class of mistake as the stale `sources_1` top that made the first stage-16 build silently rebuild stage 15: **Vivado reports on whatever design is currently in memory, which is not necessarily the one most recently built.** Check the `Design :` line of any report before trusting it.
+Block RAM: all 11 RAMB36 and 1 RAMB18 of the increase sit inside `pa_axi_wrap_0`. The decoder stays at 44 + 1 and the DMA at 8 + 2 — unchanged.
 
-To take the measurement, the implemented design has to be loaded first — Flow Navigator → IMPLEMENTATION → **Open Implemented Design** — and then, with an absolute output path so the file does not land in Vivado's own working directory:
+Registers reconcile to the register: 901 + 55 + 67 = 1,023.
+
+### The inference was right in total and partly wrong in attribution
+
+This README originally attributed the +141 LUT gap to `axi_smc` growing a master port plus `xlconcat_0` growing an interrupt input. The total was right; the breakdown was not. Measured, the 141 decomposes as:
+
+| Contributor | Δ LUTs |
+|---|---|
+| `axi_smc`, two master ports → three | +82 |
+| `pa_axi_wrap_0` in-system vs out-of-context (6,901 vs 6,858) | +43 |
+| `ldpc_axi_wrap_0`, same RTL, different placement pressure | +24 |
+| `axi_mem_intercon` | +1 |
+| `axi_dma_0` | −4 |
+| Top-level glue, cross-hierarchy combining | −5 |
+| **Total** | **+141** |
+
+`xlconcat_0` does not appear in the report at all — a four-input concat of single-bit signals is pure wiring and costs no logic. The guess named the right largest contributor and invented a second one; two real contributors it did not anticipate are that **the same RTL is not the same size in a fuller device.** The PA block is 43 LUTs larger in-system than out-of-context and the decoder 24 larger, with no source change in either. That is placement pressure and cross-hierarchy optimisation, and it is the reason sum-of-parts estimates have a floor on their accuracy no matter how carefully the parts are measured.
+
+### The PA's internal split, in-system
+
+| | Out-of-context (stage 16) | In-system (stage 17) |
+|---|---|---|
+| `pa_axi_wrap_0` / `u_pa_axi` total | 6,858 | 6,901 |
+| — wrapper's own level | 85 | **93** |
+| — `u_pa` (`toeplitz_pa`) | 6,774 | **6,808** |
+| Registers at wrapper level | 122 | 122 |
+| Registers in `u_pa` | 779 | 779 |
+
+The AXI4-Lite register file and stream router cost **93 LUTs in the real system** — 1.3% of the PA block, and 0.26% of the whole design. Register counts are identical to the out-of-context build; only combinational logic moved.
+
+### A note on reading these reports
+
+The first attempt at this measurement, earlier the same day, **reported on the wrong design.** The Vivado session still held the stage-16 out-of-context `pa_axi` design in memory, so the report came back headed `Design : pa_axi` and described the 6,858-LUT PA instead of the 35,240-LUT system. That is the same class of mistake as the stale `sources_1` top which made the first stage-16 build silently rebuild stage 15: **Vivado reports on whatever design is currently in memory, not necessarily the one most recently built.** Check the `Design :` line before trusting any report.
+
+The misdirected report was not wasted — it independently confirmed stage 16's 74-LUT wrapper figure by a method that needs no subtraction, and is kept at `results/stage16_pa_integration/pa_axi_utilization_hier.rpt`.
+
+To repeat this measurement: Flow Navigator → IMPLEMENTATION → **Open Implemented Design** first, then give an absolute output path, or the file lands in Vivado's own working directory under `AppData` rather than in the repo:
 
 ```tcl
 report_utilization -hierarchical -file D:/QKD-Key-Distillation/results/stage17_system_build/system_utilization_hier.rpt
 ```
-
-Stage 13 has the equivalent report (`results/stage13_block_design/system_utilization_hier.rpt`), so the two would subtract directly.
 
 ## Files
 
 | File | What it is |
 |---|---|
 | `system_utilization_placed.rpt` | Resource use, fully placed |
+| `system_utilization_hier.rpt` | Per-hierarchy split: decoder 25,513 LUTs, PA 6,901, DMA 1,563, `axi_smc` 685, interconnect 568 |
 | `system_timing_summary_routed.rpt` | Full timing summary, routed |
 | `system_power_routed.rpt` | Power, routed, including the by-hierarchy table |
 | `system_route_status.rpt` | Net routing status |
