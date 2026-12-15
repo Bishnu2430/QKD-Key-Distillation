@@ -1,0 +1,43 @@
+Router congestion and utilization excerpts from impl_1/runme.log
+qkd_system_wrapper, xc7z020clg400-1, Vivado 2025.2, 14 Dec 2026
+================================================================
+
+Phase 4.3.1 Print Estimated Congestion
+INFO: [Place 30-612] Post-Placement Estimated Congestion 
+ ____________________________________________________
+|           | Global Congestion | Short Congestion  |
+| Direction | Region Size       | Region Size       |
+|___________|___________________|___________________|
+|      North|                2x2|                4x4|
+|___________|___________________|___________________|
+|      South|                4x4|                8x8|
+|___________|___________________|___________________|
+|       East|              16x16|                8x8|
+|___________|___________________|___________________|
+|       West|              16x16|                8x8|
+|___________|___________________|___________________|
+
+Phase 4.3.1 Print Estimated Congestion | Checksum: 2cffa5106
+
+WARNING: [Route 35-447] Congestion is preventing the router from routing all nets. The router will prioritize the successful completion of routing all nets over timing optimizations.
+
+Router Utilization Summary
+  Global Vertical Routing Utilization    = 24.4151 %
+  Global Horizontal Routing Utilization  = 32.6227 %
+  Routable Net Status*
+  *Does not include unroutable nets such as driverless and loadless.
+  Run report_route_status for detailed report.
+  Number of Failed Nets               = 0
+    (Failed Nets is the sum of unrouted and partially routed nets)
+  Number of Unrouted Nets             = 0
+  Number of Partially Routed Nets     = 0
+  Number of Node Overlaps             = 0
+
+Phase 8 Route finalize | Checksum: 1aa1426db
+
+--- phase wall time ---
+opt_design: Time (s): cpu = 00:01:38 ; elapsed = 00:01:12 . Memory (MB): peak = 2337.691 ; gain = 620.730
+place_design: Time (s): cpu = 00:12:12 ; elapsed = 00:08:54 . Memory (MB): peak = 2337.691 ; gain = 0.000
+phys_opt_design: Time (s): cpu = 00:00:50 ; elapsed = 00:00:31 . Memory (MB): peak = 2337.691 ; gain = 0.000
+route_design: Time (s): cpu = 00:47:47 ; elapsed = 00:33:21 . Memory (MB): peak = 2433.453 ; gain = 95.762
+write_bitstream: Time (s): cpu = 00:01:59 ; elapsed = 00:01:22 . Memory (MB): peak = 3018.812 ; gain = 511.590
