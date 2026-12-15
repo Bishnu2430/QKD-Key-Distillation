@@ -1,6 +1,6 @@
 # 05 — Algorithm Specification (Golden Reference)
 
-| Version | 0.1 (draft), 21 Sep 2026 |
+| Version | 0.2 (draft), 15 Dec 2026 |
 |---|---|
 | Status | Normative for the L1/L2 models and the RTL. Parameters marked **TBC** are fixed by E2 (quantisation) and [06](06-ldpc-code-design.md) (code design). |
 
@@ -162,7 +162,63 @@ Equivalently, $k$ is a window of the GF(2) polynomial product $\tau(z)\cdot X^{r
 
 ## 6. Rate selection (PS)
 
-Given $\hat{Q}$, the PS selects the mask with the **lowest leakage** among masks whose design QBER $Q_d \ge \hat{Q}$ (table in [06](06-ldpc-code-design.md)). If $\hat{Q}$ exceeds the largest $Q_d$, the frame is not reconciled and the block is aborted.
+**Input:** $\hat{Q}$, and the mask table of [06](06-ldpc-code-design.md).
+
+A mask is **eligible** for $\hat{Q}$ when both of the following hold:
+
+1. its design QBER satisfies $Q_d \ge \hat{Q}$; **and**
+2. it is **qualified** under §6.1 — its frame error rate is known, at adequate sample size, to meet REQ-PERF-03.
+
+The PS MUST select, among the eligible masks, the one with the **lowest leakage**. If no mask is eligible — because $\hat{Q}$ exceeds every $Q_d$, or because no mask at that $\hat{Q}$ is qualified — the frame MUST NOT be reconciled and the block is aborted.
+
+The eligibility test is evaluated **offline, when the mask table is built**. At run time the PS performs a table lookup; it does not measure frame error rates.
+
+### 6.1 Qualifying a mask
+
+A mask MUST NOT be marked qualified on a point estimate of its frame error rate. Each row of the mask table MUST carry the number of frames $n$ over which its FER was measured and the number of failures $k$ observed, and qualification MUST be decided on the **95% upper confidence bound**:
+
+| Observation | Upper bound on FER |
+|---|---|
+| $k = 0$ | $3/n$ (rule of three) |
+| $k > 0$ | $\left(k + 2\sqrt{k}\right)/n$ |
+
+A mask is qualified when that bound is $\le 10^{-2}$, REQ-PERF-03's ceiling.
+
+$n \ge 1{,}000$ is REQUIRED, matching REQ-VER-01's sample size. ($k = 0$ would clear $10^{-2}$ at $n \ge 300$, but no smaller sample may be used: a mask whose true FER is just under the ceiling needs the larger $n$ to be distinguished from one just over it.)
+
+Worked, from [results/q05_operating_point](../results/q05_operating_point/README.md) at $\hat{Q}$ = 5%:
+
+| Mask | $n$ | $k$ | Point FER | Upper bound | Qualified | Leakage rank |
+|---|---|---|---|---|---|---|
+| `m0s125` | 1,000 | 0 | 0.00% | **0.30%** | ✅ | 1st of qualified |
+| `m0s128` | 1,000 | 0 | 0.00% | 0.30% | ✅ | 2nd |
+| `m0s160` | 1,000 | 0 | 0.00% | 0.30% | ✅ | 3rd |
+| `m0s96` | 1,000 | 10 | 1.00% | **1.63%** | ❌ | — |
+| `m16s125` | 1,000 | 107 | 10.70% | 12.77% | ❌ | — |
+
+`m0s96` is the case the bound exists for: its point estimate sits exactly *on* the ceiling and a point-estimate rule would admit it. `m16s125`, the mask this rule previously selected, is excluded by an order of magnitude.
+
+Lowest leakage among the qualified masks selects **`m0s125`**, which is the project's Q = 5% operating point.
+
+### 6.2 Why this rule changed (v0.2, 15 Dec 2026)
+
+Version 0.1 read, in full:
+
+> Given $\hat{Q}$, the PS selects the mask with the **lowest leakage** among masks whose design QBER $Q_d \ge \hat{Q}$.
+
+It contained **no frame-error-rate term at all**, and lowest leakage means highest rate, so the rule actively preferred the mask least likely to decode. At Q = 5% it chose rate 0.628 over rate 0.602 — a mask with a **10.7% frame error rate** over one with none.
+
+Three failures compounded, and §6.1 is aimed at all three:
+
+| Failure | Where | Fix |
+|---|---|---|
+| No FER constraint in the normative rule | this section, v0.1 | eligibility condition 2 |
+| The implementation used FER ≤ **0.10**, a decade looser than REQ-PERF-03 | `scripts/sweep_c1.py --fer-target` default | the ceiling is now named as REQ-PERF-03's $10^{-2}$ |
+| Candidates were judged on **25 frames** (C1), and later **40** (E3) — neither able to resolve $10^{-2}$ | `results/c1_rate_adaptation`, `results/e3_throughput_tradeoff` | $n \ge 1{,}000$ REQUIRED |
+
+A 25-frame sample expects 0.25 failures at a 1% frame error rate, and a 40-frame sample 0.4. Both read zero far more often than not, which is exactly what happened: two separate masks — `m16s125` at 9.4% and `m0s96` at 1.00% — passed small-sample screening and failed at 1,000 frames.
+
+> **Not adopted.** [E3](../results/e3_throughput_tradeoff/README.md) proposed selecting on *secret key rate* rather than on leakage, which at Q = 5% would choose `m0s160` (22.4 against 20.0 Mbit/s) at the cost of *f* = 1.533 against 1.394. That is a change of objective, not a correctness fix, and it moves REQ-PERF-01 further out of reach. It remains open; this revision changes only the constraint, not the objective.
 
 ## 7. Test vectors
 
@@ -182,3 +238,4 @@ Files are packed per §2 and stored as hex, one 64-bit word per line (LSB-first)
 | Version | Date | Change |
 |---|---|---|
 | 0.1 | 2026-09-21 | Initial draft |
+| 0.2 | 2026-12-15 | §6 rate selection: masks must now be **qualified** on a 95% upper confidence bound on measured FER at $n \ge 1{,}000$ frames before leakage is minimised over them. v0.1 had no FER term, so the rule preferred the mask least likely to decode and selected a 10.7%-FER mask at Q = 5%. New §6.1 (qualification) and §6.2 (why). Objective unchanged — E3's secret-key-rate proposal is recorded as open, not adopted |

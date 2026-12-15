@@ -118,21 +118,47 @@ Three checks, because "no RTL change" is the entire value of this result:
 2. **The testbench derives the key-column count at runtime** by counting `CLS_KEY` entries in `mask.mem`, and `KEY_WORDS` is sized from `N_BITS` as an upper bound. It printed `mask: 387 key columns, 49536 key bits` without being told.
 3. **The two mask generators agree.** `sweep_e3.py`'s column spreader and `export_test_vectors.py`'s take different code paths — the latter spreads over non-punctured columns only. With zero punctured columns they emit the identical 125-column set; checked, not assumed. The generated `mask.mem` is 387 key / 0 punctured / 125 shortened, and 387 × 128 = 49,536 key bits, matching the model exactly.
 
-## 7. The spec rule that caused this
+## 7. The spec rule that caused this — now fixed
 
-[Spec §6](../../docs/05-algorithm-spec.md#6-rate-selection-ps) reads:
+Spec §6 at v0.1 read, in full:
 
-> the PS selects the mask with the **lowest leakage** among masks whose design QBER $Q_d \ge \hat{Q}$
+> Given $\hat{Q}$, the PS selects the mask with the **lowest leakage** among masks whose design QBER $Q_d \ge \hat{Q}$.
 
-There is no frame-error-rate term in that rule, and lowest leakage is precisely what selects the punctured mask: rate 0.628 against the candidate's 0.602. **As written the rule will keep choosing masks that do not decode.** The minimal correction is to filter by REQ-PERF-03 before minimising leakage.
+There is no frame-error-rate term in it, and lowest leakage means highest rate, so **the rule actively preferred the mask least likely to decode** — rate 0.628 over 0.602, a 10.7% FER over none. Left alone it would have done it again at every other operating point.
 
-E3 argued for a different rule — choose the mask that yields the most secret key — which would select `m0s160` at 22.4 Mbit/s against the candidate's 20.0. That is a policy change with a real cost: *f* = 1.533 against 1.394, pushing REQ-PERF-01 further out. It is recorded here as an open decision, not taken.
+Three failures compounded, and all three are now closed by [spec v0.2 §6.1](../../docs/05-algorithm-spec.md#61-qualifying-a-mask):
+
+| Failure | Where | Fix |
+|---|---|---|
+| No FER constraint in the normative rule | spec §6, v0.1 | eligibility now requires qualification |
+| The implementation used FER ≤ **0.10** — a decade looser than REQ-PERF-03 | `scripts/sweep_c1.py --fer-target` default | default now `0.01`, the requirement's ceiling |
+| Candidates judged on **25 frames** (C1), later **40** (E3) | both sweeps' defaults | `--frames` default now 1,000; *n* ≥ 1,000 REQUIRED |
+
+A 25-frame sample expects 0.25 failures at a 1% frame error rate and a 40-frame sample 0.4, so both read zero far more often than not. That is not hypothetical: **two separate masks passed small-sample screening and failed at 1,000** — `m16s125` at 9.4% and `m0s96` at 1.00%.
+
+### Qualification is on a confidence bound, not a point estimate
+
+`m0s96` is why. Its point FER is 1.00%, exactly REQ-PERF-03's ceiling, so a point-estimate rule admits it. §6.1 judges the 95% upper bound instead — $3/n$ when no failures are seen, $(k + 2\sqrt{k})/n$ otherwise:
+
+| Mask | *n* | *k* | Point FER | Upper bound | Qualified |
+|---|---|---|---|---|---|
+| `m0s125` | 1,000 | 0 | 0.00% | **0.30%** | ✅ |
+| `m0s128` | 1,000 | 0 | 0.00% | 0.30% | ✅ |
+| `m0s160` | 1,000 | 0 | 0.00% | 0.30% | ✅ |
+| `m0s96` | 1,000 | 10 | 1.00% | **1.63%** | ❌ |
+| `m16s125` | 1,000 | 107 | 10.70% | 12.77% | ❌ |
+
+Lowest leakage among the qualified masks is `m0s125` — so the corrected rule selects the operating point this work chose, rather than that choice being an exception to it.
+
+### What was deliberately not changed
+
+E3 argued for a different *objective* — choose the mask yielding the most secret key — which would select `m0s160` at 22.4 Mbit/s against 20.0. That costs *f* = 1.533 against 1.394, pushing REQ-PERF-01 further out. v0.2 changes the **constraint**, not the objective, and records E3's proposal as open. A correctness fix and a policy change should not ride in together.
 
 ## 8. What is still open
 
 - **REQ-PERF-01 is untouched.** *f* = 1.394 against a target of 1.15. Open since M3; a code-design problem, not a mask problem. Gate G2 anticipated it and its stated fallback is to amend the requirement.
 - **Two other rate points have non-zero FER.** `r850_q02_m16s200` at 0.3% and `r700_q06_m16s180` at 0.5%, both inside the 1% ceiling but with 0.7 and 0.5 points of margin on a ±0.2 point measurement. Their mean iteration counts, 11.6 and 13.0, are high for their neighbours — the same puncturing signature. All eleven campaign points carry 16 punctured columns. Whether dropping them helps there too has not been measured.
-- **The mask table for the PS does not exist.** This settles one operating point. REQ-FUN-03 wants ≥ 10, and the selection rule above needs rewriting before any of them can be chosen correctly.
+- **The mask table for the PS does not exist, and the code-design table cannot become it.** This settles one operating point; REQ-FUN-03 wants ≥ 10. [Code design §6](../../docs/06-ldpc-code-design.md#6-mask-table-and-measured-performance)'s seven-row table records point-estimate FERs with no *n* at all, so **not one row is qualified** under the new spec §6.1. Re-measuring those seven rows at 1,000 frames is the next piece of this work, and the Q = 5% result says what to expect: their FER column is not trustworthy as it stands.
 - **xsim confirmation pending.** Verilator ran all 1,000 frames and passed; the committed 20-frame set at `tv/r700_q05_m0s125/` is byte-identical to the leading 20 of that run — verified with `cmp` on `y`, `syndrome`, `xhat` and `mask.mem` — and awaits an xsim pass in Vivado. That overlap is what lets a 20-frame xsim run stand behind a 1,000-frame Verilator result, the same argument the REQ-VER-01 campaign used.
 - **No post-implementation timing simulation.** This is behavioural RTL. REQ-VER-03 remains unrun, here as everywhere else.
 

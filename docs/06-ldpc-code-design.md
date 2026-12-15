@@ -82,6 +82,8 @@ Margin 1.25 (threshold must exceed QBER by that factor):
 
 Zero undetected errors. Every punctured column set passed the **GF(2) rank check** (`model/rank.py`), so the `leak = m − p` accounting of [05 §3.5](05-algorithm-spec.md#35-leakage-accounting) is licensed rather than assumed.
 
+> **This table is not yet qualified under [spec v0.2 §6.1](05-algorithm-spec.md#61-qualifying-a-mask) (15 Dec 2026).** Qualification requires each row to carry the frame count *n* and failure count *k* its FER was measured over, and to be judged on the 95% upper confidence bound at *n* ≥ 1,000. The `FER` column above records point estimates at small sample sizes and no *n* at all, so **no row here may be promoted to a PS mask table as it stands**. The cost of not doing this is measured: two masks screened as FER 0 at 25 and 40 frames turned out to be 9.4% and 1.00% at 1,000 — see [results/q05_operating_point](../results/q05_operating_point/README.md). Re-measuring these seven rows at 1,000 frames is open work.
+
 Tightening the margin trades efficiency against iterations, and therefore against decoder throughput:
 
 | Margin | f range | iterations | FER |
