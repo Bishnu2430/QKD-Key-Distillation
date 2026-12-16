@@ -3,7 +3,8 @@
 | Question | The hardware is fixed. What can the PS still choose per frame, and what does each choice cost? |
 |---|---|
 | Model | L2 bit-true, 40 frames per point, `v3_mother_1_r700`, seed 11 |
-| Hardware | The implemented stage-8 decoder: 10,149 cycles an iteration, 1,181 fixed per frame, 125 MHz, 0.917 W |
+| Hardware | **Corrected 16 Dec 2026:** this row read "the implemented stage-8 decoder: 10,149 cycles an iteration, 1,181 fixed per frame". That is the **flat** decoder; `rtl/ldpc_axi.sv` instantiates `ldpc_decoder_chunk`, measured at **617 + 11,227·iters** on `r700` (and 309 + 8,686 on `r850`, 1,229 + 16,276 on `r400`). 125 MHz, 0.917 W unchanged. See [decoder_cycle_model](../decoder_cycle_model/README.md) |
+| ⚠️ Derived columns | Every throughput, latency and energy figure below inherits the wrong constant: **−9.6% on `r700`, +16.8% on `r850`, −37.6% on `r400`**. The mask rankings still hold — they depend on iteration counts, which were measured — but the absolute figures do not |
 | Data | [rate_sweep.csv](rate_sweep.csv), [imax_sweep.csv](imax_sweep.csv), [meta.json](meta.json) |
 | Reproduce | `uv run python scripts/sweep_e3.py --frames 40` |
 | Requirements | REQ-PERF-04 (throughput), REQ-PERF-05 (latency), REQ-FUN-04 (I_max) |

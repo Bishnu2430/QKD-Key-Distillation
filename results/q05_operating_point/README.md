@@ -154,6 +154,8 @@ Lowest leakage among the qualified masks is `m0s125` — so the corrected rule s
 
 E3 argued for a different *objective* — choose the mask yielding the most secret key — which would select `m0s160` at 22.4 Mbit/s against 20.0. That costs *f* = 1.533 against 1.394, pushing REQ-PERF-01 further out. v0.2 changes the **constraint**, not the objective, and records E3's proposal as open. A correctness fix and a policy change should not ride in together.
 
+> **Follow-up (16 Dec 2026):** at Q = 2% and Q = 6% the punctured incumbents *pass* §6.1, so leakage minimisation still selects them and gives 2.3× and 1.6× less secret key than the best qualified mask ([q02_q06_operating_points](../q02_q06_operating_points/README.md)). The constraint fix settles this point and not those; puncturing lowers leakage by construction, so the objective prefers exactly the masks that decode worst.
+
 ## 8. What is still open
 
 - **REQ-PERF-01 is untouched.** *f* = 1.394 against a target of 1.15. Open since M3; a code-design problem, not a mask problem. Gate G2 anticipated it and its stated fallback is to amend the requirement.
