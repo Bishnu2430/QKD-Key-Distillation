@@ -1,6 +1,6 @@
 # 05 — Algorithm Specification (Golden Reference)
 
-| Version | 0.2 (draft), 15 Dec 2026 |
+| Version | 0.2.1 (draft), 16 Dec 2026 |
 |---|---|
 | Status | Normative for the L1/L2 models and the RTL. Parameters marked **TBC** are fixed by E2 (quantisation) and [06](06-ldpc-code-design.md) (code design). |
 
@@ -218,7 +218,7 @@ Three failures compounded, and §6.1 is aimed at all three:
 
 A 25-frame sample expects 0.25 failures at a 1% frame error rate, and a 40-frame sample 0.4. Both read zero far more often than not, which is exactly what happened: two separate masks — `m16s125` at 9.4% and `m0s96` at 1.00% — passed small-sample screening and failed at 1,000 frames.
 
-> **Not adopted.** [E3](../results/e3_throughput_tradeoff/README.md) proposed selecting on *secret key rate* rather than on leakage, which at Q = 5% would choose `m0s160` (22.4 against 20.0 Mbit/s) at the cost of *f* = 1.533 against 1.394. That is a change of objective, not a correctness fix, and it moves REQ-PERF-01 further out of reach. It remains open; this revision changes only the constraint, not the objective.
+> **Not adopted, and the ground for that is now weaker (16 Dec 2026).** [E3](../results/e3_throughput_tradeoff/README.md) proposed selecting on *secret key rate* rather than on leakage. This revision deferred it as "a change of objective, not a correctness fix". Measurement at Q = 2% and Q = 6% shows §6.1 resolves only one of the three points ver01 flagged ([q02_q06_operating_points](../results/q02_q06_operating_points/README.md)): both of those incumbents **pass** the §6.1 filter at 0.65% and 0.48%, so leakage minimisation runs and still selects them — giving **2.3× and 1.6× less secret key** than the best qualified mask at the same QBER. The cause is structural: leakage is $m - p$, so puncturing *lowers* leakage by construction, and punctured masks are the ones that decode worst. The objective is aligned with the failure mode, and no tightening of the FER filter changes that, because these incumbents genuinely decode. §6.1 remains necessary — it is what excluded the 10.7% mask at Q = 5% — but it is **not sufficient**. Changing the objective is still a decision about what the system optimises and is not taken here; the evidence for taking it is now on the record.
 
 ## 7. Test vectors
 
@@ -239,3 +239,4 @@ Files are packed per §2 and stored as hex, one 64-bit word per line (LSB-first)
 |---|---|---|
 | 0.1 | 2026-09-21 | Initial draft |
 | 0.2 | 2026-12-15 | §6 rate selection: masks must now be **qualified** on a 95% upper confidence bound on measured FER at $n \ge 1{,}000$ frames before leakage is minimised over them. v0.1 had no FER term, so the rule preferred the mask least likely to decode and selected a 10.7%-FER mask at Q = 5%. New §6.1 (qualification) and §6.2 (why). Objective unchanged — E3's secret-key-rate proposal is recorded as open, not adopted |
+| 0.2.1 | 2026-12-16 | §6.2: records that §6.1 is necessary but **not sufficient**. At Q = 2% and Q = 6% the punctured incumbents pass the FER filter, so leakage minimisation still selects them, at 2.3× and 1.6× less secret key than the best qualified mask. Leakage is $m - p$, so puncturing lowers leakage by construction and the objective prefers the masks that decode worst. No rule change — the deferral of E3's objective stands, with its justification corrected |

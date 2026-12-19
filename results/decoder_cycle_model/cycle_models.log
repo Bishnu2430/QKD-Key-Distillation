@@ -1,0 +1,23 @@
+code                   fixed  per-iter  derived from / checked against
+------------------------------------------------------------------------------
+v3_mother_0_r850         309      8686  2/2 exact   (r850_q01_m16s0, r850_q01_m16s32)
+v3_mother_1_r700         617     11227  3/3 exact   (r700_q03_m16s0, r700_q03_m16s32, r700_q04_m16s80)
+v3_mother_2_r400        1229     16276  2/2 exact   (r400_q08_m16s0, r400_q08_m16s32, r400_q10_m16s64)
+
+Cross-check against the points that DID fail, whose cycles_max should be
+the cost of a frame that ran the full 32 iterations:
+
+  r850_q02_m16s200     cycles_max   278261   model at 32 iters   278261   exact
+  r700_q05_m16s125     cycles_max   359881   model at 32 iters   359881   exact
+  r700_q06_m16s180     cycles_max   359881   model at 32 iters   359881   exact
+
+REQ-PERF-05: largest I_max whose worst-case frame fits 2 ms at 125 MHz
+
+  v3_mother_0_r850     I_max <=  28   (at I_max 32: 2.23 ms, BREACH)
+  v3_mother_1_r700     I_max <=  22   (at I_max 32: 2.88 ms, BREACH)
+  v3_mother_2_r400     I_max <=  15   (at I_max 32: 4.18 ms, BREACH)
+
+The single 10,149 constant in scripts/sweep_e3.py, for comparison:
+  v3_mother_0_r850     measured   8686   10,149 is +16.8%
+  v3_mother_1_r700     measured  11227   10,149 is -9.6%
+  v3_mother_2_r400     measured  16276   10,149 is -37.6%

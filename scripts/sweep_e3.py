@@ -6,8 +6,24 @@ is what the PS chooses per frame: **which mask** (how much shortening) and **wha
 I_max**. Both trade accuracy for speed, and neither costs a gate.
 
 This sweep measures both against the bit-true model and converts the result
-through the implemented decoder's cycle model, so the throughput and energy
-columns describe the hardware that exists rather than an idealisation.
+through a cycle model.
+
+**The cycle model below is the flat decoder's and is wrong for the decoder that
+was implemented** (corrected 16 Dec 2026). `rtl/ldpc_axi.sv` instantiates
+`ldpc_decoder_chunk`, whose measured cost differs per mother code:
+
+    r850    309 +  8,686 * iters     10,149 is +16.8%
+    r700    617 + 11,227 * iters     10,149 is  -9.6%
+    r400  1,229 + 16,276 * iters     10,149 is -37.6%
+
+All eleven ver01 points reproduce those exactly - see
+results/decoder_cycle_model. So every `throughput_mbps`, `worst_case_ms` and
+energy figure this script emits is off by the margin above for its code, and
+the `worst_case_ms` column in particular understates latency enough to have
+hidden a REQ-PERF-05 breach at every operating point.
+
+The constants are left as they were so results/e3_throughput_tradeoff stays
+reproducible. Do not read new conclusions off them; use the per-code model.
 
     uv run python scripts/sweep_e3.py --frames 40
 
@@ -37,8 +53,12 @@ from model import info, sweeps  # noqa: E402
 # ---------------------------------------------------------------------------
 # The implemented decoder, as measured. results/stage8_deep_pipeline/README.md
 # ---------------------------------------------------------------------------
-CYCLES_PER_ITER = 10_149     # measured in simulation, both mask sets agree
-CYCLES_FIXED = 1_181         # the loader pass (1,026) plus the record clear (155)
+# SUPERSEDED - the flat decoder's cost, kept only so the committed E3 results
+# reproduce. The implemented chunked decoder measures 8,686 / 11,227 / 16,276
+# cycles an iteration on r850 / r700 / r400, and 309 / 617 / 1,229 fixed.
+# See results/decoder_cycle_model/README.md.
+CYCLES_PER_ITER = 10_149     # flat decoder, stage 8; NOT the implemented one
+CYCLES_FIXED = 1_181         # likewise superseded (r700 measures 617)
 F_CLK = 125e6                # Hz, WNS +0.081 ns at this period
 P_DYNAMIC = 0.917            # W, still the vectorless estimate (stage 9 pending)
 E_CYCLE = P_DYNAMIC / F_CLK  # J per clock, ~7.34 nJ
