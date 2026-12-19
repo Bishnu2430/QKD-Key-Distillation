@@ -26,6 +26,13 @@ from __future__ import annotations
 
 import numpy as np
 
+#: Largest ``out_len * n`` that :func:`toeplitz_hash` will serve with the
+#: ``window`` method under ``method="auto"``. It is a memory budget in bytes:
+#: window materialises an ``out_len x n`` uint8 view. Both methods return
+#: identical bits, and window is faster at every size measured, so this wants
+#: to be as large as memory allows - see ``scripts/bench_hashing.py``.
+AUTO_WINDOW_BUDGET = 67_108_864  # 64 MB
+
 
 def _slot_bytes(max_coeff: int) -> int:
     """Bytes per coefficient slot so that no carry leaks into the next slot."""
@@ -71,7 +78,24 @@ def toeplitz_hash(
         raise ValueError(f"seed must be {n + out_len - 1} bits, got {seed.size}")
 
     if method == "auto":
-        method = "window" if n * out_len <= 4_000_000 else "kronecker"
+        # The window method materialises an ``out_len x n`` uint8 view, so this
+        # bound is a memory budget and nothing else: both methods are exact and
+        # return identical bits (tests/test_model.py). Window is the faster of
+        # the two at every size measured - by 60x at n = 65,536 and 198x at
+        # n = 524,288 with a 64-bit tag - so the budget should be as large as
+        # the memory allows, not as small as possible.
+        #
+        # It was 4_000_000 (4 MB), which put the switch at n = 62,500 for a
+        # 64-bit verification tag. Frames of n_key 65,408-65,536 sit just over
+        # that, so the project's unshortened operating points took the
+        # kronecker path and spent ~91% of each frame's time in a bignum
+        # multiply: 2 frames/s instead of 20. See
+        # results/decoder_cycle_model and build/masktable/hash_crossover.py.
+        #
+        # 64 MB keeps every verification tag (out_len = 64) on window up to
+        # n = 1,048,576, and still leaves privacy amplification - where out_len
+        # is tens of thousands and the view would be gigabytes - on kronecker.
+        method = "window" if n * out_len <= AUTO_WINDOW_BUDGET else "kronecker"
 
     if method == "window":
         windows = np.lib.stride_tricks.sliding_window_view(seed, n)[:out_len]
